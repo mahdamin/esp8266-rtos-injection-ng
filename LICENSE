@@ -1,0 +1,122 @@
+PROPRIETARY LICENSE — ALL RIGHTS RESERVED
+Copyright (c) 2026 Mehdi Mansour. All rights reserved.
+
+This is a proprietary, source-available license. It is NOT an open-source
+license. No permission is granted to use, copy, modify, distribute, sublicense,
+or exploit the Work except under a separate written agreement signed by the
+copyright holder.
+
+1. DEFINITIONS
+
+   "Work" means the software, firmware patches, scripts, tools, documentation,
+   reports, diagrams, and any other material in this repository, including all
+   updates, revisions, and derivative works.
+
+   "Derivative Work" means any work that is based on, incorporates, adapts, or
+   is substantially derived from the Work, including ports, patches, forks,
+   translations, and modifications.
+
+   "You" means any individual or legal entity accessing, possessing, or using
+   the Work.
+
+2. OWNERSHIP
+
+   The Work is the exclusive property of Mehdi Mansour (the "Copyright
+   Holder"). All copyright, moral rights, database rights, patent rights,
+   trade-secret rights, and other intellectual-property rights in the Work
+   remain vested solely in the Copyright Holder. No title, ownership, or
+   beneficial interest is transferred to You.
+
+3. NO LICENSE GRANTED
+
+   No license, express or implied, is granted. Without a prior written license
+   agreement signed by the Copyright Holder, You may not:
+
+   (a) copy, reproduce, mirror, or archive the Work, in whole or in part;
+   (b) modify, adapt, translate, or create Derivative Works;
+   (c) distribute, publish, disclose, sublicense, sell, lease, rent, lend, or
+       otherwise make the Work available to any third party;
+   (d) use the Work in any product, service, research, publication, or
+       commercial activity;
+   (e) use the Work to train, fine-tune, or otherwise develop any machine-
+       learning or generative-AI model;
+   (f) remove, obscure, alter, or circumvent any copyright notice, license
+       notice, attribution, watermark, or technical access control;
+   (g) reverse engineer, decompile, disassemble, or attempt to derive the
+       source code of any binary component, except to the extent such a
+       restriction is expressly prohibited by applicable law;
+   (h) circumvent, disable, or interfere with any access-control, licensing,
+       or authentication mechanism associated with the Work.
+
+   Viewing this repository does not grant any of the rights above.
+
+4. NO IMPLIED RIGHTS
+
+   No rights are granted by implication, estoppel, exhaustion, or otherwise.
+   The Copyright Holder reserves all rights not expressly granted in a signed
+   written agreement. No patent license, trademark license, or trade-secret
+   license is granted.
+
+5. ATTRIBUTION AND NOTICES
+
+   Any authorized copy or excerpt must retain this license, the copyright
+   notice, and all source-file headers in full. Removal or alteration of a
+   notice is a material breach and may constitute copyright infringement and
+   a violation of anti-circumvention law.
+
+6. CONTRIBUTIONS
+
+   Any contribution, patch, issue text, or other material You submit to the
+   Work is assigned to the Copyright Holder upon submission, including all
+   copyright and moral rights to the extent permitted by law. You represent
+   that You have the right to make that assignment. Do not submit third-party
+   material without written permission.
+
+7. TERMINATION
+
+   Any breach of this license terminates all rights immediately and
+   automatically. On termination, You must destroy all copies of the Work and
+   certify destruction in writing. Termination does not limit the Copyright
+   Holder's other remedies.
+
+8. NO WARRANTY
+
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+   PURPOSE, TITLE, AND NON-INFRINGEMENT. THE COPYRIGHT HOLDER DOES NOT WARRANT
+   THAT THE WORK IS ERROR-FREE OR SAFE FOR ANY PARTICULAR USE.
+
+9. LIMITATION OF LIABILITY
+
+   TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE COPYRIGHT HOLDER SHALL NOT BE
+   LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+   CONSEQUENTIAL DAMAGES, OR FOR ANY LOSS OF DATA, PROFITS, OR BUSINESS,
+   ARISING FROM OR RELATED TO THE WORK, EVEN IF ADVISED OF THE POSSIBILITY OF
+   SUCH DAMAGES.
+
+10. GOVERNING LAW AND JURISDICTION
+
+    This license is governed by the laws of the People's Democratic Republic
+    of Algeria, without regard to conflict-of-law rules. The courts of Algiers
+    have exclusive jurisdiction, subject to any mandatory local consumer or
+    competition law.
+
+11. SEVERABILITY; NO WAIVER
+
+    If any provision is held unenforceable, it shall be enforced to the
+    maximum extent permitted, and the remaining provisions shall remain in
+    full force. A failure to enforce a provision is not a waiver.
+
+12. LICENSING REQUESTS
+
+    For permission, commercial licensing, academic collaboration, or any use
+    not expressly authorized above, contact:
+
+        Mehdi Mansour
+        mahdi.mansour@nhsm.edu.dz
+
+    Only a written agreement signed by the Copyright Holder grants rights.
+    Email correspondence alone does not grant a license unless it expressly
+    states so.
+
+END OF LICENSE

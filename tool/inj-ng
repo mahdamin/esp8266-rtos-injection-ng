@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-Proprietary
+# Copyright (c) 2026 Mehdi Mansour. All rights reserved.
+# Proprietary — see LICENSE. No use without a signed written license.
+"""inj-ng — automate the ESP8266 RTOS SDK raw-frame-injection patch.
+
+Commands:
+  status       report stock / patched / unknown
+  patch        byte-checked, idempotent patch of libnet80211.a
+  revert       restore libnet80211.a.bak
+  verify-elf   check a linked ELF for the patched control flow
+  demo         copy the bundled example project
+  build        build a project with the SDK environment
+  flash        flash a built project with esptool
+
+The patch replaces the 3-byte `movnez a6, a7, a2` at
+.text.ieee80211_freedom_output+0xa0 with `nop` (f0 20 00), so the
+following `beqz.n a6` sends every management subtype to the TX path.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+SECTION = ".text.ieee80211_freedom_output"
+MEMBER = "ieee80211_output.o"
+STOCK_8E = bytes.fromhex("268327")
+STOCK_A0 = bytes.fromhex("206793")
+PATCH_A0 = bytes.fromhex("f02000")
+DEFAULT_SDK = "~/esp/ESP8266_RTOS_SDK"
+
+
+# ── helpers ──────────────────────────────────────────────────────────
+def run(cmd, cwd=None, check=True, env=None):
+    return subprocess.run(cmd, cwd=cwd, check=check, text=True,
+                          capture_output=True, env=env)
+
+
+def find_sdk(arg: str | None) -> Path:
+    candidates = [
+        arg,
+        os.environ.get("ESP8266_RTOS_SDK"),
+        os.path.expanduser(DEFAULT_SDK),
+        "/opt/ESP8266_RTOS_SDK",
+        "/tmp/esp8266-rtos",
+    ]
+    for c in candidates:
+        if not c:
+            continue
+        p = Path(c).expanduser()
+        if (p / "components/esp8266/lib/libnet80211.a").exists():
+            return p.resolve()
+    raise SystemExit("SDK not found; pass --sdk or set ESP8266_RTOS_SDK")
+
+
+def find_tool(name: str) -> str:
+    p = shutil.which(name)
+    if p:
+        return p
+    base = Path.home() / ".espressif/tools/xtensa-lx106-elf"
+    for d in base.glob("*/xtensa-lx106-elf/bin"):
+        q = d / name
+        if q.exists():
+            return str(q)
+    raise SystemExit(f"{name} not found")
+
+
+def section_offset(objdump: str, obj: Path) -> int:
+    out = run([objdump, "-h", str(obj)]).stdout
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 6 and parts[1] == SECTION:
+            return int(parts[5], 16)
+    raise SystemExit(f"section {SECTION} not found")
+
+
+def inspect(lib: Path, objdump: str):
+    with tempfile.TemporaryDirectory() as td:
+        run(["ar", "x", str(lib), MEMBER], cwd=td)
+        obj = Path(td) / MEMBER
+        if not obj.exists():
+            raise SystemExit(f"member {MEMBER} not found in {lib}")
+        off = section_offset(objdump, obj)
+        raw = obj.read_bytes()
+        b8e = raw[off + 0x8E:off + 0x8E + 3]
+        ba0 = raw[off + 0xA0:off + 0xA0 + 3]
+    if b8e == STOCK_8E and ba0 == STOCK_A0:
+        state = "stock"
+    elif b8e == STOCK_8E and ba0 == PATCH_A0:
+        state = "patched"
+    else:
+        state = "unknown"
+    return {"lib": str(lib), "state": state,
+            "bytes_8e": b8e.hex(), "bytes_a0": ba0.hex(),
+            "section_offset": f"0x{off:x}"}
+
+
+def cmd_status(args):
+    sdk = find_sdk(args.sdk)
+    lib = Path(args.lib).expanduser() if args.lib else sdk / "components/esp8266/lib/libnet80211.a"
+    objdump = find_tool("xtensa-lx106-elf-objdump")
+    info = inspect(lib, objdump)
+    info["backup"] = str(lib) + ".bak" if Path(str(lib) + ".bak").exists() else None
+    if args.json:
+        print(json.dumps(info, indent=2))
+    else:
+        print(f"SDK:    {sdk}")
+        print(f"lib:    {info['lib']}")
+        print(f"state:  {info['state']}")
+        print(f"bytes:  +0x8e={info['bytes_8e']}  +0xa0={info['bytes_a0']}")
+        print(f"backup: {info['backup'] or '-'}")
+    return 0
+
+
+def cmd_patch(args):
+    sdk = find_sdk(args.sdk)
+    lib = Path(args.lib).expanduser() if args.lib else sdk / "components/esp8266/lib/libnet80211.a"
+    lib = lib.resolve()
+    objdump = find_tool("xtensa-lx106-elf-objdump")
+    info = inspect(lib, objdump)
+
+    if info["state"] == "patched":
+        print("already patched")
+        return 0
+    if info["state"] != "stock":
+        raise SystemExit(
+            f"unexpected bytes: +0x8e={info['bytes_8e']} +0xa0={info['bytes_a0']} "
+            "(SDK layout changed?)")
+
+    backup = Path(str(lib) + ".bak")
+    if not backup.exists():
+        shutil.copy2(lib, backup)
+        print(f"backup: {backup}")
+
+    with tempfile.TemporaryDirectory() as td:
+        run(["ar", "x", str(lib), MEMBER], cwd=td)
+        obj = Path(td) / MEMBER
+        off = section_offset(objdump, obj)
+        with open(obj, "r+b") as f:
+            f.seek(off + 0xA0)
+            f.write(PATCH_A0)
+        run(["ar", "r", str(lib), MEMBER], cwd=td)
+        run(["ranlib", str(lib)])
+
+    info = inspect(lib, objdump)
+    if info["state"] != "patched":
+        raise SystemExit("patch verification failed")
+    print(f"patched: {lib}")
+    print("  movnez -> nop at .text.ieee80211_freedom_output+0xa0")
+    return 0
+
+
+def cmd_revert(args):
+    sdk = find_sdk(args.sdk)
+    lib = Path(args.lib).expanduser() if args.lib else sdk / "components/esp8266/lib/libnet80211.a"
+    lib = lib.resolve()
+    backup = Path(str(lib) + ".bak")
+    if not backup.exists():
+        raise SystemExit(f"no backup at {backup}")
+    shutil.copy2(backup, lib)
+    objdump = find_tool("xtensa-lx106-elf-objdump")
+    info = inspect(lib, objdump)
+    print(f"reverted: {lib} (state={info['state']})")
+    return 0
+
+
+def cmd_verify_elf(args):
+    elf = Path(args.elf).expanduser().resolve()
+    if not elf.exists():
+        raise SystemExit(f"not found: {elf}")
+    objdump = find_tool("xtensa-lx106-elf-objdump")
+    out = run([objdump, "-d", str(elf)]).stdout
+    lines = out.splitlines()
+    start = None
+    for i, line in enumerate(lines):
+        if "<ieee80211_freedom_output>:" in line:
+            start = i
+            break
+    if start is None:
+        raise SystemExit("function not found in ELF")
+    block = []
+    for line in lines[start + 1:]:
+        if line.strip() == "":
+            break
+        block.append(line.strip())
+    joined = "\n".join(block)
+    patched = ("0020f0" in joined and "beqz.n" in joined)
+    print("\n".join(block[:14]))
+    print(f"\nstate: {'patched' if patched else 'NOT patched'}")
+    return 0 if patched else 1
+
+
+def cmd_demo(args):
+    here = Path(__file__).resolve().parent.parent
+    src = here / "example"
+    dst = Path(args.target).expanduser().resolve()
+    if dst.exists() and any(dst.iterdir()):
+        if not args.force:
+            raise SystemExit(f"{dst} exists; use --force")
+        shutil.rmtree(dst)
+    shutil.copytree(src, dst)
+    print(f"demo project: {dst}")
+    print("next:")
+    print(f"  source {find_sdk(args.sdk)}/export.sh")
+    print(f"  cd {dst} && make -j\"$(nproc)\"")
+    return 0
+
+
+def cmd_build(args):
+    sdk = find_sdk(args.sdk)
+    project = Path(args.project).expanduser().resolve()
+    cmd = (f'source "{sdk}/export.sh" >/dev/null 2>&1 && '
+           f'cd "{project}" && make -j"$(nproc)"')
+    r = subprocess.run(["bash", "-lc", cmd], text=True)
+    return r.returncode
+
+
+def cmd_flash(args):
+    sdk = find_sdk(args.sdk)
+    project = Path(args.project).expanduser().resolve()
+    esptool = shutil.which("esptool") or shutil.which("esptool.py")
+    if not esptool:
+        cand = Path.home() / ".espressif/python_env"
+        for p in cand.glob("*/bin/esptool*"):
+            esptool = str(p)
+            break
+    if not esptool:
+        raise SystemExit("esptool not found; install it or use the SDK's")
+    b = project / "build"
+    cmd = [esptool, "--chip", "esp8266", "--port", args.port,
+           "--baud", str(args.baud), "--before", "default-reset",
+           "--after", "hard-reset", "write_flash", "-z",
+           "--flash-mode", "dio", "--flash-freq", "40m",
+           "--flash-size", args.flash_size,
+           "0x0", str(b / "bootloader/bootloader.bin"),
+           "0x8000", str(b / "partitions_singleapp.bin"),
+           "0x10000", str(b / "wifi_softAP.bin")]
+    print(" ".join(cmd))
+    return subprocess.run(cmd).returncode
+
+
+# ── CLI ──────────────────────────────────────────────────────────────
+def main(argv=None):
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--sdk", help="ESP8266_RTOS_SDK path")
+    common.add_argument("--lib", help="override libnet80211.a")
+    common.add_argument("--json", action="store_true", help="JSON output")
+
+    ap = argparse.ArgumentParser(prog="inj-ng",
+                                 description="ESP8266 raw frame injection patcher")
+    ap.add_argument("--sdk", help="ESP8266_RTOS_SDK path")
+    ap.add_argument("--lib", help="override libnet80211.a")
+    ap.add_argument("--json", action="store_true", help="JSON output")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("status", parents=[common], help="report patch state")
+    sub.add_parser("patch", parents=[common], help="apply the patch")
+    sub.add_parser("revert", parents=[common], help="restore the backup")
+
+    p = sub.add_parser("verify-elf", parents=[common], help="check a linked ELF")
+    p.add_argument("--elf", required=True)
+
+    p = sub.add_parser("demo", parents=[common], help="copy the example project")
+    p.add_argument("target")
+    p.add_argument("--force", action="store_true")
+
+    p = sub.add_parser("build", parents=[common], help="build a project")
+    p.add_argument("--project", required=True)
+
+    p = sub.add_parser("flash", parents=[common], help="flash a built project")
+    p.add_argument("--project", required=True)
+    p.add_argument("--port", default="/dev/ttyUSB0")
+    p.add_argument("--baud", type=int, default=115200)
+    p.add_argument("--flash-size", default="1MB")
+
+    args = ap.parse_args(argv)
+    fn = {
+        "status": cmd_status,
+        "patch": cmd_patch,
+        "revert": cmd_revert,
+        "verify-elf": cmd_verify_elf,
+        "demo": cmd_demo,
+        "build": cmd_build,
+        "flash": cmd_flash,
+    }[args.cmd]
+    return fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

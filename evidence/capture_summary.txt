@@ -1,0 +1,13 @@
+# Monitor capture, channel 1, management frames.
+# Six-frame matrix (injected frames use the ESP's real MAC):
+Auth          80
+AssocReq      41
+ReassocReq    37
+Disassoc      66
+Deauth         5
+AssocResp     37   (AP)
+ReassocResp   17   (AP)
+
+# Spoofed SAE Commit, addr2 = 02:aa:bb:cc:dd:ee:
+ESP -> AP     117  Auth, alg=3 seq=1 status=0
+AP -> ESP     278  Auth, alg=3 seq=1 status=0 group=19

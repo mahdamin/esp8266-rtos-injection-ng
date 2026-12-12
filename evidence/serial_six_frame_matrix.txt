@@ -1,0 +1,9 @@
+INJ: Auth-Open   len= 30 -> 0
+INJ: SAE-Commit  len=128 -> 0
+INJ: AssocReq    len= 43 -> 0
+INJ: ReassocReq  len= 49 -> 0
+INJ: Disassoc    len= 26 -> 0
+INJ: Deauth      len= 26 -> 0
+
+# Stock SDK, same firmware: every line -> -1 (ESP_FAIL).
+# Console baud: 74880.

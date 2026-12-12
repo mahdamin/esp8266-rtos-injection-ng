@@ -1,0 +1,8 @@
+SPOOF: SAE spoof addr2=02:aa:bb:cc:dd:ee len=128 -> 0
+SPOOF: SAE spoof addr2=02:aa:bb:cc:dd:ee len=128 -> 0
+SPOOF: SAE spoof addr2=02:aa:bb:cc:dd:ee len=128 -> 0
+
+# Capture: AP -> 02:aa:bb:cc:dd:ee
+#   alg=3 seq=1 status=0 group=19 <scalar/element>   (SAE Commit response)
+# The spoofed addr2 survives the TX path; the hardware ACK engine still uses
+# the real station MAC, so the AP retransmits its Commit.
