@@ -193,14 +193,5 @@ responsibility.
 
 ## License
 
-**Proprietary — all rights reserved.** Viewing this repository grants no
-license. No use, copying, modification, distribution, sublicensing, publication,
-or AI-training use is permitted without a prior written license agreement signed
-by the copyright holder. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
-
 Licensing: `mahdi.mansour@nhsm.edu.dz`
 
-For maximum protection, keep this repository private and register the work with
-the relevant copyright office (e.g. ONDA in Algeria, or the US Copyright
-Office). A license cannot be literally bypass-proof; registration, access
-control, and contract law are the enforceable layers.
